@@ -1,6 +1,7 @@
 ---
 import Logo from './Logo.astro';
 import AdmissionModal from './AdmissionModal.astro';
+import BlackFridayBar from './BlackFridayBar.astro';
 
 interface Props {
   isUS?: boolean;
@@ -10,6 +11,9 @@ const { isUS: propIsUS } = Astro.props;
 const pathname = Astro.url.pathname;
 const isUS = propIsUS ?? pathname.startsWith('/us') ?? Astro.locals.isUS ?? false;
 const prefix = pathname.startsWith('/us') ? '/us' : '/latam';
+
+const TARGET_DEADLINE = '2026-11-30T23:59:59-04:00';
+const isBfExpired = Date.now() >= new Date(TARGET_DEADLINE).getTime();
 
 // Detect current master page to include program name in WhatsApp message
 const programMap: Record<string, string> = {
@@ -31,6 +35,7 @@ const whatsappUrl = currentProgram
   : undefined;
 ---
 <header id="site-header" class="bg-white/95 backdrop-blur-md border-b border-gray-100/80 fixed top-0 left-0 right-0 z-50 transition-all duration-300 ease-in-out">
+  <BlackFridayBar />
   <div class="max-w-7xl mx-auto px-6">
     <div id="header-container" class="flex items-center justify-between h-24 lg:h-32 transition-all duration-300 ease-in-out py-2">
 
@@ -236,7 +241,10 @@ const whatsappUrl = currentProgram
 </header>
 
 <!-- Header Spacer to prevent content jump -->
-<div class="h-24 lg:h-32"></div>
+<div 
+  id="header-spacer" 
+  class={!isBfExpired ? "h-[168px] md:h-[138px] lg:h-[170px]" : "h-24 lg:h-32"}
+></div>
 
 <!-- Mobile Sidebar Overlay (Right side slide-in) -->
 <div id="mobile-sidebar" class="fixed inset-0 z-[70] transform translate-x-full transition-transform duration-300 ease-in-out lg:hidden">
@@ -333,6 +341,21 @@ const whatsappUrl = currentProgram
   const header = document.getElementById('site-header');
   const headerContainer = document.getElementById('header-container');
   const logo = document.getElementById('site-logo');
+  const spacer = document.getElementById('header-spacer');
+
+  function updateSpacerHeight() {
+    if (!spacer) return;
+    const banner = document.getElementById('black-friday-banner');
+    const bannerH = (banner && banner.offsetHeight > 0) ? banner.offsetHeight : 0;
+    const isDesktop = window.innerWidth >= 1024;
+    const baseH = isDesktop ? 128 : 96; // lg:h-32 (128px) or h-24 (96px)
+    spacer.style.height = `${baseH + bannerH}px`;
+  }
+
+  updateSpacerHeight();
+  window.addEventListener('resize', updateSpacerHeight);
+  window.addEventListener('bf-banner-removed', updateSpacerHeight);
+  document.addEventListener('astro:page-load', updateSpacerHeight);
 
   function openMenu() {
     sidebar?.classList.remove('translate-x-full');
